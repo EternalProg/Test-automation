@@ -1,0 +1,23 @@
+{
+  "name": "lab6-playwright-saucedemo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Лабораторна робота 6: Playwright, локатори та базові сценарії (Swag Labs)",
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:variant": "playwright test tests/variant1.spec.ts",
+    "experiment": "playwright test --config=playwright.experiment.config.ts",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  }
+}
