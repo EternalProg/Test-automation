@@ -5,7 +5,8 @@ import { ProductDetails } from '../components/product-details.component';
 export class ProductDetailsPage {
   readonly header: Header;
   readonly product: ProductDetails;
-  private readonly backButton: Locator;
+  /** Кнопка є лише на сторінці деталей: за нею тест дізнається, що сторінку відображено. */
+  readonly backButton: Locator;
 
   constructor(page: Page) {
     this.header = new Header(page.getByTestId('primary-header'));

@@ -19,7 +19,9 @@ test.describe('Варіант 1: деталі товару', () => {
       };
 
       await card.openDetails();
+      // Адреса в застосунку змінюється раніше за вміст, тому чекаємо на елемент лише сторінки деталей
       await expect(page).toHaveURL(/inventory-item\.html/);
+      await expect(productDetailsPage.backButton).toBeVisible();
 
       const { product } = productDetailsPage;
       await expect(product.name).toHaveText(expected.name);
@@ -36,8 +38,9 @@ test.describe('Варіант 1: деталі товару', () => {
   }) => {
     const productName = 'Sauce Labs Backpack';
     await inventoryPage.product(productName).openDetails();
-    // Без очікування переходу кнопка «Add to cart» ще шукається на сторінці каталогу
+    // Адреса змінюється раніше за вміст, тому чекаємо на елемент лише сторінки деталей
     await expect(page).toHaveURL(/inventory-item\.html/);
+    await expect(productDetailsPage.backButton).toBeVisible();
 
     await productDetailsPage.product.addToCart();
     await expect(productDetailsPage.header.cartBadge).toHaveText('1');
