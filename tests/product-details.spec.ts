@@ -30,11 +30,14 @@ test.describe('Варіант 1: деталі товару', () => {
   }
 
   test('додавання з деталей оновлює лічильник, а повернення зберігає стан кнопки', async ({
+    page,
     inventoryPage,
     productDetailsPage,
   }) => {
     const productName = 'Sauce Labs Backpack';
     await inventoryPage.product(productName).openDetails();
+    // Без очікування переходу кнопка «Add to cart» ще шукається на сторінці каталогу
+    await expect(page).toHaveURL(/inventory-item\.html/);
 
     await productDetailsPage.product.addToCart();
     await expect(productDetailsPage.header.cartBadge).toHaveText('1');
