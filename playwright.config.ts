@@ -1,9 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const AUTH_FILE = '.auth/standard.json';
+
 export default defineConfig({
   testDir: './tests',
-  // Експерименти (кроки 6-7 методички) запускаються окремою конфігурацією
-  testIgnore: ['**/experiment/**'],
   timeout: 30_000,
   expect: { timeout: 7_000 },
   fullyParallel: true,
@@ -18,7 +18,17 @@ export default defineConfig({
     actionTimeout: 10_000,
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    // Проєкт підготовки: один раз входить і зберігає стан автентифікації
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], storageState: AUTH_FILE },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'], storageState: AUTH_FILE },
+      dependencies: ['setup'],
+    },
   ],
 });
