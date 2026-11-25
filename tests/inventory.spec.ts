@@ -1,52 +1,63 @@
-import { test, expect } from '@playwright/test';
-import { login } from './helpers';
+import { test, expect } from './fixtures';
+import { isSorted } from './support/sorting';
 
 test.describe('Каталог товарів', () => {
-  test.beforeEach(async ({ page }) => {
-    await login(page);
+  test('каталог містить шість товарів', async ({ inventoryPage }) => {
+    await expect(inventoryPage.cards).toHaveCount(6);
   });
 
-  test('каталог містить шість товарів', async ({ page }) => {
-    await expect(page.getByTestId('inventory-item')).toHaveCount(6);
-  });
+  test('сортування за зростанням ціни впорядковує список', async ({
+    inventoryPage,
+  }) => {
+    await inventoryPage.sortBy('lohi');
 
-  test('сортування за зростанням ціни впорядковує список', async ({ page }) => {
-    await page.getByTestId('product-sort-container').selectOption('lohi');
-
-    // expect.poll повторює обчислення, поки умова не виконається
     await expect
-      .poll(async () => {
-        const prices = await page
-          .getByTestId('inventory-item-price')
-          .allTextContents();
-        const numbers = prices.map((t) => Number(t.replace('$', '')));
-        return numbers.every((value, i) => i === 0 || numbers[i - 1] <= value);
-      })
+      .poll(async () => isSorted(await inventoryPage.prices(), 'asc'))
       .toBe(true);
   });
 
-  test('додавання товару оновлює лічильник кошика', async ({ page }) => {
-    const badge = page.getByTestId('shopping-cart-badge');
-    await expect(badge).toHaveCount(0);
+  test('сортування за спаданням ціни (hilo) впорядковує список', async ({
+    inventoryPage,
+  }) => {
+    await inventoryPage.sortBy('hilo');
 
-    await page
-      .getByTestId('inventory-item')
-      .filter({ hasText: 'Sauce Labs Backpack' })
-      .getByRole('button', { name: 'Add to cart' })
-      .click();
-
-    await expect(badge).toHaveText('1');
+    await expect
+      .poll(async () => isSorted(await inventoryPage.prices(), 'desc'))
+      .toBe(true);
+    await expect(inventoryPage.productPrices.first()).toHaveText('$49.99');
+    await expect(inventoryPage.productPrices.last()).toHaveText('$7.99');
   });
 
-  test('видалення товару очищає лічильник', async ({ page }) => {
-    const item = page
-      .getByTestId('inventory-item')
-      .filter({ hasText: 'Sauce Labs Bike Light' });
+  test('сортування за назвою від Z до A: перший і останній елементи', async ({
+    inventoryPage,
+  }) => {
+    await inventoryPage.sortBy('za');
 
-    await item.getByRole('button', { name: 'Add to cart' }).click();
-    await expect(page.getByTestId('shopping-cart-badge')).toHaveText('1');
+    await expect(inventoryPage.productNames.first()).toHaveText(
+      'Test.allTheThings() T-Shirt (Red)',
+    );
+    await expect(inventoryPage.productNames.last()).toHaveText(
+      'Sauce Labs Backpack',
+    );
+  });
 
-    await item.getByRole('button', { name: 'Remove' }).click();
-    await expect(page.getByTestId('shopping-cart-badge')).toHaveCount(0);
+  test('додавання товару оновлює лічильник кошика', async ({
+    inventoryPage,
+  }) => {
+    await expect(inventoryPage.header.cartBadge).toHaveCount(0);
+
+    await inventoryPage.product('Sauce Labs Backpack').addToCart();
+
+    await expect(inventoryPage.header.cartBadge).toHaveText('1');
+  });
+
+  test('видалення товару очищає лічильник', async ({ inventoryPage }) => {
+    const bikeLight = inventoryPage.product('Sauce Labs Bike Light');
+
+    await bikeLight.addToCart();
+    await expect(inventoryPage.header.cartBadge).toHaveText('1');
+
+    await bikeLight.remove();
+    await expect(inventoryPage.header.cartBadge).toHaveCount(0);
   });
 });
