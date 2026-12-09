@@ -1,0 +1,64 @@
+name: Nightly Cross-Browser
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: 'Необов’язковий фільтр за тегом або назвою (порожньо — повний набір)'
+        required: false
+        default: ''
+
+jobs:
+  cross-browser:
+    name: browser (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Run Playwright in ${{ matrix.browser }}
+        env:
+          HOME: /root
+          GREP_FILTER: ${{ inputs.grep }}
+        run: |
+          if [ -n "$GREP_FILTER" ]; then
+            npx playwright test --config=playwright.nightly.config.ts --project=${{ matrix.browser }} --grep "$GREP_FILTER" --reporter=blob
+          else
+            npx playwright test --config=playwright.nightly.config.ts --project=${{ matrix.browser }} --reporter=blob
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-blob-${{ matrix.browser }}
+          path: blob-report/
+          retention-days: 7
+
+  nightly-report:
+    needs: cross-browser
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nightly-blob-*
+          path: all-blob-reports
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter=html ./all-blob-reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-full-report
+          path: playwright-report/
+          retention-days: 7

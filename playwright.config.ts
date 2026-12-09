@@ -1,14 +1,19 @@
-import { defineConfig, devices } from '@playwright/test';
+import {
+  defineConfig,
+  devices,
+  type PlaywrightTestConfig,
+} from '@playwright/test';
 
-const AUTH_FILE = '.auth/standard.json';
+export const AUTH_FILE = '.auth/standard.json';
 
-export default defineConfig({
+export const baseConfig: PlaywrightTestConfig = {
   testDir: './tests',
   timeout: 30_000,
   expect: { timeout: 7_000 },
   fullyParallel: true,
-  retries: 0,
-  reporter: [['html', { open: 'never' }], ['list']],
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: [['list'], ['html', { open: 'never' }], ['allure-playwright']],
   use: {
     baseURL: 'https://www.saucedemo.com',
     // Swag Labs використовує атрибут data-test замість data-testid
@@ -31,4 +36,6 @@ export default defineConfig({
       dependencies: ['setup'],
     },
   ],
-});
+};
+
+export default defineConfig(baseConfig);

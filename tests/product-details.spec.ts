@@ -37,16 +37,23 @@ test.describe('Варіант 1: деталі товару', () => {
     productDetailsPage,
   }) => {
     const productName = 'Sauce Labs Backpack';
-    await inventoryPage.product(productName).openDetails();
-    // Адреса змінюється раніше за вміст, тому чекаємо на елемент лише сторінки деталей
-    await expect(page).toHaveURL(/inventory-item\.html/);
-    await expect(productDetailsPage.backButton).toBeVisible();
 
-    await productDetailsPage.product.addToCart();
-    await expect(productDetailsPage.header.cartBadge).toHaveText('1');
-    await expect(productDetailsPage.product.removeButton).toBeVisible();
+    await test.step('Відкрити сторінку деталей товару з каталогу', async () => {
+      await inventoryPage.product(productName).openDetails();
+      // Адреса змінюється раніше за вміст, тому чекаємо на елемент лише сторінки деталей
+      await expect(page).toHaveURL(/inventory-item\.html/);
+      await expect(productDetailsPage.backButton).toBeVisible();
+    });
 
-    await productDetailsPage.backToProducts();
-    await expect(inventoryPage.header.cartBadge).toHaveText('1');
+    await test.step('Додати товар до кошика на сторінці деталей', async () => {
+      await productDetailsPage.product.addToCart();
+      await expect(productDetailsPage.header.cartBadge).toHaveText('1');
+      await expect(productDetailsPage.product.removeButton).toBeVisible();
+    });
+
+    await test.step('Повернутися до каталогу й перевірити збереження кошика', async () => {
+      await productDetailsPage.backToProducts();
+      await expect(inventoryPage.header.cartBadge).toHaveText('1');
+    });
   });
 });

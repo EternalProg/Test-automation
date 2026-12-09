@@ -1,23 +1,31 @@
 {
-  "name": "lab8-page-object-fixtures",
+  "name": "lab9-containerization-cicd",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Лабораторна робота 8: Page Object Model, фікстури та тестові дані (Swag Labs)",
+  "description": "Лабораторна робота 9: Контейнеризація та CI/CD (Docker, GitHub Actions, шардування, Allure)",
   "scripts": {
     "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:non-smoke": "playwright test --grep-invert @smoke",
+    "test:nightly": "playwright test --config=playwright.nightly.config.ts",
     "test:variant": "playwright test tests/product-details.spec.ts",
     "test:stress": "playwright test --workers=4 --repeat-each=5",
     "measure": "node scripts/measure.mjs",
+    "lint": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "allure:generate": "allure generate allure-results --clean -o allure-report",
+    "allure:open": "allure open allure-report"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "1.65.1",
     "@types/node": "^26.6.10",
+    "allure-commandline": "^2.46.2",
+    "allure-playwright": "^3.16.0",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2"
   }
