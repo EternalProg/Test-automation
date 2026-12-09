@@ -2,21 +2,21 @@ import { test, expect } from './fixtures';
 import { makeCustomer } from './data/factories';
 
 test.describe('Оформлення замовлення', () => {
-  test('оформлення замовлення завершується подякою', async ({
-    inventoryPage,
-    cartPage,
-    checkoutPage,
-  }) => {
-    await inventoryPage.product('Sauce Labs Bike Light').addToCart();
-    await inventoryPage.header.openCart();
-    await cartPage.checkout();
-    await checkoutPage.fillCustomer(makeCustomer());
-    await checkoutPage.finish();
+  test(
+    'оформлення замовлення завершується подякою',
+    { tag: '@smoke' },
+    async ({ inventoryPage, cartPage, checkoutPage }) => {
+      await inventoryPage.product('Sauce Labs Bike Light').addToCart();
+      await inventoryPage.header.openCart();
+      await cartPage.checkout();
+      await checkoutPage.fillCustomer(makeCustomer());
+      await checkoutPage.finish();
 
-    await expect(checkoutPage.completeHeader).toHaveText(
-      'Thank you for your order!',
-    );
-  });
+      await expect(checkoutPage.completeHeader).toHaveText(
+        'Thank you for your order!',
+      );
+    },
+  );
 
   test('порожнє прізвище блокує оформлення', async ({
     page,
@@ -34,11 +34,15 @@ test.describe('Оформлення замовлення', () => {
     await expect(page).toHaveURL(/checkout-step-one/);
   });
 
-  test('кошик містить доданий товар', async ({ inventoryPage, cartPage }) => {
-    await inventoryPage.product('Sauce Labs Backpack').addToCart();
-    await inventoryPage.header.openCart();
+  test(
+    'кошик містить доданий товар',
+    { tag: '@smoke' },
+    async ({ inventoryPage, cartPage }) => {
+      await inventoryPage.product('Sauce Labs Backpack').addToCart();
+      await inventoryPage.header.openCart();
 
-    await expect(cartPage.items).toHaveCount(1);
-    await expect(cartPage.itemNames).toHaveText('Sauce Labs Backpack');
-  });
+      await expect(cartPage.items).toHaveCount(1);
+      await expect(cartPage.itemNames).toHaveText('Sauce Labs Backpack');
+    },
+  );
 });
