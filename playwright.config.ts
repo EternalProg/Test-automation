@@ -13,7 +13,7 @@ export const baseConfig: PlaywrightTestConfig = {
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', { open: 'never' }], ['allure-playwright']],
   use: {
     baseURL: 'https://www.saucedemo.com',
     // Swag Labs використовує атрибут data-test замість data-testid
