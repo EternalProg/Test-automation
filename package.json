@@ -8,6 +8,7 @@
     "test": "playwright test",
     "test:smoke": "playwright test --grep @smoke",
     "test:non-smoke": "playwright test --grep-invert @smoke",
+    "test:nightly": "playwright test --config=playwright.nightly.config.ts",
     "test:variant": "playwright test tests/product-details.spec.ts",
     "test:stress": "playwright test --workers=4 --repeat-each=5",
     "measure": "node scripts/measure.mjs",
