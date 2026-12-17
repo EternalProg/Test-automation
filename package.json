@@ -1,11 +1,14 @@
 {
-  "name": "lab9-containerization-cicd",
+  "name": "lab10-ai-automation-project",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Лабораторна робота 9: Контейнеризація та CI/CD (Docker, GitHub Actions, шардування, Allure)",
+  "description": "Лабораторна робота 10: Засоби ШІ в автоматизації тестування та фінальний проєкт (Swag Labs)",
   "scripts": {
     "test": "playwright test",
+    "test:unit": "vitest run",
+    "test:api": "playwright test tests/api/",
+    "test:visual": "playwright test --grep @visual",
     "test:smoke": "playwright test --grep @smoke",
     "test:non-smoke": "playwright test --grep-invert @smoke",
     "test:nightly": "playwright test --config=playwright.nightly.config.ts",
@@ -27,6 +30,7 @@
     "allure-commandline": "^2.46.2",
     "allure-playwright": "^3.16.0",
     "prettier": "^3.10.1",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

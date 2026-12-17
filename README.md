@@ -1,26 +1,58 @@
-# Лабораторна робота № 9 — Контейнеризація та CI/CD
+# Індивідуальний проєкт автоматизації тестування — Swag Labs (Лаб 10)
 
-Контейнеризація набору наскрізних тестів Swag Labs ([saucedemo.com](https://www.saucedemo.com)) із лабораторної роботи № 8 у середовищі Docker, трирівневий конвеєр GitHub Actions із шардуванням на чотири частини та об’єднаним HTML-звітом, інтеграція Allure з іменованими кроками `test.step`, а також Варіант 1 — нічний кросбраузерний прогін за розкладом (`cron`) у трьох браузерах (`chromium`, `firefox`, `webkit`) із можливістю ручного запуску через `workflow_dispatch`.
+Комплексний фреймворк автоматизації тестування для навчального вебмагазину Swag Labs ([saucedemo.com](https://www.saucedemo.com)), що поєднує три рівні піраміди тестування (модульні тести Vitest, HTTP/API-перевірки Playwright Request API, UI-тести за патерном Page Object Model + компоненти + візуальна регресія `@visual`), контейнеризацію в Docker, трирівневий конвеєр GitHub Actions із шардуванням та задокументоване застосування засобів ШІ з аудитом.
+
+## Піраміда тестування та обсяг покриття
+
+- **Модульні тести (Vitest — 24 сценарії):** `tests/unit/discount.test.ts` (16 тестів розрахунку знижки) та `tests/unit/order-totals.test.ts` (8 тестів розрахунку `Item total`, податку 8% і `Total`). Усі тести перевірено ручними мутаціями.
+- **API / HTTP-контракт (Playwright `request` — 4 сценарії):** `tests/api/storefront.api.spec.ts` — швидкі перевірки статусів, заголовків, `manifest.json`, `HEAD` та статичних ресурсів без запуску браузера.
+- **UI та візуальна регресія (Playwright POM — 45 унікальних сценаріїв у Chromium і Firefox):** вхід (`login.spec.ts`), каталог і сортування (`inventory.spec.ts`), кошик (`cart.spec.ts`), деталі товару (`product-details.spec.ts`), оформлення замовлення (`checkout.spec.ts`, `checkout-overview.spec.ts`), 15 межових прізвищ (`checkout-last-name.spec.ts`), фабрика Faker (`data.spec.ts`) і 2 візуальні тести (`visual.spec.ts`, зокрема з маскуванням динамічних елементів).
+
+## Структура проєкту
+
+```text
+src/
+├── discount.ts              чиста функція розрахунку знижки
+└── order-totals.ts          чиста функція розрахунку підсумків замовлення (8% податку)
+tests/
+├── unit/                    модульні тести Vitest
+├── api/                     API/HTTP-перевірки через Playwright request
+├── pages/                   сторінкові об’єкти (Login, Inventory, Cart, Checkout, ProductDetails)
+├── components/              компонентні об’єкти (Header, ProductCard, ProductDetails)
+├── fixtures/index.ts        фікстури сторінок та автоматичний seed Faker
+├── data/                    factories.ts, users.ts, tricky-last-names.json
+├── support/sorting.ts       допоміжна перевірка впорядкованості
+├── auth.setup.ts            збереження стану сесії (.auth/standard.json)
+├── seed.spec.ts             початковий сценарій для агентів Playwright
+├── visual.spec.ts           візуальні тести @visual (+ еталони tests/visual.spec.ts-snapshots/)
+└── *.spec.ts                UI-специфікації (0 локаторів у тестах)
+specs/
+└── cart-plan.md             план тестування сторінки кошика від агента-планувальника
+.github/
+├── agents/                  визначення агентів Playwright (planner, generator, healer)
+└── workflows/               tests.yml (PR/main) та nightly.yml (кросбраузерний Варіант 1)
+```
 
 ## Локальний запуск
-
-Потрібен Node.js 20 або новіший (для звіту Allure — встановлена JRE/JDK).
 
 ```sh
 npm ci
 npx playwright install chromium firefox
-npm test                 # повний набір (45 тестів)
+npm run test:unit        # 24 модульні тести Vitest
+npm run test:api         # 4 API-перевірки
+npm test                 # усі тести Playwright (Chromium + Firefox)
 npm run test:smoke       # лише димовий набір (@smoke)
-npm run test:non-smoke   # регресійний набір без @smoke
-npm run lint             # перевірка форматування
+npm run test:visual      # візуальні тести (@visual)
+npm run test:stress      # перевірка ізоляції (--workers=4 --repeat-each=5)
+npm run measure          # перевірка відсутності локаторів у *.spec.ts
+npm run lint             # перевірка форматування Prettier
 npm run typecheck        # перевірка типів TypeScript
-npm run allure:generate  # побудова звіту Allure у allure-report/
-npm run allure:open      # перегляд звіту Allure
+npm run allure:generate  # генерація звіту Allure
 ```
 
 ## Запуск у контейнері Docker
 
-Версія образу (`v1.65.1-noble`) точно відповідає версії `@playwright/test` (`1.65.1`) у `package.json`:
+Базовий образ `mcr.microsoft.com/playwright:v1.65.1-noble` точно відповідає версії `@playwright/test` (`1.65.1`). Еталони `@visual` згенеровано всередині цього образу.
 
 ```sh
 docker build -t shop-tests .
@@ -30,15 +62,11 @@ docker run --rm \
   shop-tests
 ```
 
-## Конвеєри GitHub Actions
+## Конвеєр GitHub Actions
 
-- `.github/workflows/tests.yml` — основний конвеєр на `pull_request` і `push` до `main`:
-  1. `quick` — `npm run lint` та `npx tsc --noEmit`;
-  2. `smoke` — димовий набір (`--grep @smoke`) у контейнері Playwright;
-  3. `regression` — повний набір, розбитий на 4 шарди (`--shard=N/4 --reporter=blob`, `fail-fast: false`);
-  4. `report` (`if: always()`) — злиття `blob-*` у єдиний артефакт `full-report`.
-- `.github/workflows/nightly.yml` (Варіант 1) — щонічний запуск (`0 2 * * *` UTC) та ручний запуск (`workflow_dispatch`) через матрицю з трьох браузерів (`chromium`, `firefox`, `webkit`) за конфігурацією `playwright.nightly.config.ts` зі зведенням результатів у `nightly-full-report`.
-
-## Звіт
-
-Звіт у форматі DOCX, матеріали доповіді та знімки екрана зберігаються локально в каталозі `report/` і виключені з Git.
+- **`.github/workflows/tests.yml`** (`pull_request` та `push` у `main`):
+  1. `quick` — `npm run lint`, `npx tsc --noEmit`, `npm run test:unit`;
+  2. `smoke` — критичні сценарії `--grep @smoke` у контейнері `v1.65.1-noble`;
+  3. `regression` — повний набір (API + UI + `@visual`) у 4 паралельних шардах (`fail-fast: false`, `--reporter=blob`);
+  4. `report` (`if: always()`) — об’єднання `blob-*` у єдиний HTML-артефакт `full-report`.
+- **`.github/workflows/nightly.yml`** (`cron: '0 2 * * *'` та `workflow_dispatch`): кросбраузерний прогін у Chromium, Firefox та WebKit.

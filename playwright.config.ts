@@ -8,6 +8,7 @@ export const AUTH_FILE = '.auth/standard.json';
 
 export const baseConfig: PlaywrightTestConfig = {
   testDir: './tests',
+  testIgnore: ['**/unit/**', '**/experiment/**'],
   timeout: 30_000,
   expect: { timeout: 7_000 },
   fullyParallel: true,
